@@ -1,0 +1,10 @@
+Create database dataWarehouse;
+
+Use dataWarehouse;
+
+Go
+Create schema bronze;
+Go
+Create schema silver;
+Go
+Create schema gold;
