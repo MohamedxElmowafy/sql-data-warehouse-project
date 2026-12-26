@@ -1,0 +1,53 @@
+Create View gold.dim_customers as
+Select
+ROW_NUMBER() over (order by cst_id) as customer_key,
+ci.cst_id as customer_id,
+ci.cst_key as customer_number,
+ci.cst_firstname as first_name,
+ci.cst_lastname as last_name,
+ci.cst_material_status as material_status,
+Case When ci.cst_gndr != 'n/a' Then ci.cst_gndr
+Else Coalesce(cu.gen,'n/a') 
+End as new_gen,
+ci.cst_create_date as create_date,
+cu.bdate as birth_date,
+la.cntry as country
+From silver.crm_cust_info ci Left Join silver.erp_cust_az_12 cu
+On ci.cst_key = cu.cid
+Left Join silver.erp_loc_a101 la
+On ci.cst_key = la.cid
+
+  
+Create View gold.dim_products as 
+Select
+ROW_NUMBER() over (order BY pd.prd_start_dt , pd.prd_key) as product_key,
+pd.prd_id as product_id,
+pd.prd_key as product_number,
+pd.prd_nm as product_name,
+pd.prd_cost as product_cost,
+pd.prd_line as product_line,
+pd.prd_start_dt as start_date,
+pd.prd_end_dt as end_date,
+pd.cat_id as category_id,
+ca.cat as category,
+ca.subcat as subcategory,
+ca.maintenance as maintenance
+From silver.crm_prd_info pd
+Left Join silver.erp_px_cat_g1v2 ca
+On pd.cat_id = ca.id
+
+Create View gold.fact_sales as
+Select 
+sd.sls_order_num as order_number,
+pr.product_key,
+cu.customer_key,
+sd.sls_order_dt as order_date,
+sd.sls_ship_date as ship_date,
+sd.sls_due_dt as due_date,
+sd.sls_sales as sales,
+sd.sls_quantity as quantity,
+sd.sls_price as price
+From silver.crm_sales_details sd Left Join gold.dim_products pr 
+On sd.sls_prd_key = pr.product_number
+Left Join gold.dim_customers cu 
+On sd.sls_cust_id = cu.customer_id
